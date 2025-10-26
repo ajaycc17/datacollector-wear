@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingBottom="16dp"
+        android:text="Please rate how you feel"
+        android:textSize="20sp" />
+    <!--    Valence refers to how pleasant or unpleasant an emotion feels.-->
+
+    <TextView
+        android:layout_width="match_parent"
+        android:id="@+id/valenceValue"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="Valence (0.0 to 5.0) - 0.0" />
+
+    <SeekBar
+        android:id="@+id/valenceSeek"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:max="50" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:id="@+id/arousalValue"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="Arousal (0.0 to 5.0) - 0.0" />
+
+    <SeekBar
+        android:id="@+id/arousalSeek"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:max="50" />
+
+    <Button
+        android:id="@+id/btnSubmit"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:backgroundTint="@color/cardview_dark_background"
+        android:textColor="@color/white"
+        android:text="Submit" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="Valence refers to how pleasant or unpleasant you are feeling, 0.0 to 5.0 goes from pleasant/happy to unpleasant/sad." />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="Arousal describes the intensity or activation level of an emotion, 0.0 to 5.0 goes from calm/relaxed/sleepy/bored to intense/energetic/alert/excited/fearful." />
+</LinearLayout>

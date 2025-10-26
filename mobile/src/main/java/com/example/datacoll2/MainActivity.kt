@@ -1,66 +1,116 @@
 package com.example.datacoll2
 
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import com.example.datacoll2.databinding.ActivityMainBinding
 import com.google.android.gms.wearable.Wearable
 import android.widget.TextView
 import com.google.android.gms.wearable.MessageClient
-
 import com.google.android.gms.wearable.MessageEvent
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.*
+import androidx.lifecycle.lifecycleScope
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
 
 class MainActivity : AppCompatActivity(), MessageClient.OnMessageReceivedListener {
     private lateinit var status: TextView
+    private var logtag: String = "MainActivity"
+    private lateinit var androidId: TextView
     private lateinit var binding: ActivityMainBinding
+    private lateinit var txtReceived: TextView
+    private lateinit var txtUploaded: TextView
+    private lateinit var txtEmotions: TextView
+    private lateinit var txtLastReceived: TextView
+    private lateinit var txtLastUploaded: TextView
+    private lateinit var txtLastEmotion: TextView
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        AppStats.init(this) // increments counts of operations
+
         status = findViewById(R.id.status)
-        status.text = "Ready to receive HR batches from watch."
+        status.text = "Ready to receive data from watch."
+
+        androidId = findViewById(R.id.androidId)
+        androidId.text = UserIdentity.getOrCreateId(this)
+
+        txtReceived = findViewById(R.id.txtBatchesReceived)
+        txtUploaded = findViewById(R.id.txtBatchesUploaded)
+        txtEmotions = findViewById(R.id.txtEmotionInputs)
+
+        txtLastReceived = findViewById(R.id.txtLastReceived)
+        txtLastUploaded = findViewById(R.id.txtLastUploaded)
+        txtLastEmotion = findViewById(R.id.txtLastEmotion)
+
         startForegroundService(Intent(this, HrReceiverService::class.java))
-
-
-
         Wearable.getMessageClient(this).addListener { event ->
-            Log.i("MainActivity", "Got message: ${event.path}")
-            if (event.path == "/hr_batch") {
-                val payload = String(event.data)
-                Log.i("MainActivity", "Payload: ${payload.take(100)}...")  // ✅ check
-                saveJson(payload)
-            }
+            Log.i(logtag, "Got message: ${event.path}")
         }
 
         // Optional: check nodes
         Wearable.getNodeClient(this).connectedNodes.addOnSuccessListener { nodes ->
-            status.text = "Connected nodes: ${nodes.joinToString { it.displayName }}"
+            status.text = "Connected watch: ${nodes.joinToString { it.displayName }}"
         }
-    }
-    override fun onMessageReceived(event: MessageEvent) {
-        if (event.path == "/hr_batch") {
-            val json = String(event.data)
-            Log.i("HRReceiver", "Received batch: ${json.take(100)}")
-            saveJson(json)
-        } else {
-            Log.w("HRReceiver", "Unknown path: ${event.path}")
+
+        // Schedule periodic emotion prompt
+        val periodicRequest = PeriodicWorkRequestBuilder<PeriodicEmotionWorker>(
+            60, java.util.concurrent.TimeUnit.MINUTES
+        ).setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build()).build()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "PeriodicEmotionPrompt", ExistingPeriodicWorkPolicy.KEEP, periodicRequest
+        )
+
+        // update app stats
+        lifecycleScope.launch {
+            AppStats.received.collectLatest {
+                txtReceived.text = it.toString()
+            }
+        }
+        lifecycleScope.launch {
+            AppStats.uploaded.collectLatest {
+                txtUploaded.text = it.toString()
+            }
+        }
+        lifecycleScope.launch {
+            AppStats.emotions.collectLatest {
+                txtEmotions.text = it.toString()
+            }
+        }
+        lifecycleScope.launch {
+            AppStats.lastReceived.collectLatest {
+                txtLastReceived.text = "Last: $it"
+            }
+        }
+        lifecycleScope.launch {
+            AppStats.lastUploaded.collectLatest {
+                txtLastUploaded.text = "Last: $it"
+            }
+        }
+        lifecycleScope.launch {
+            AppStats.lastEmotion.collectLatest {
+                txtLastEmotion.text = "Last: $it"
+            }
         }
     }
 
-    private fun saveJson(json: String) {
-        val dir = File(filesDir, "hr").apply { if (!exists()) mkdirs() }
-        val ts = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        val file = File(dir, "hr-$ts.json")
-        file.writeText(json)
-        Log.i("HRReceiver", "Saved: ${file.absolutePath}")
+    override fun onMessageReceived(event: MessageEvent) {
+        if (event.path == "/hd_batch") {
+//            val json = String(event.data)
+            Log.i(logtag, "Received a batch.")
+//            saveJson(json)
+//            val tempFile = File(cacheDir, "hd_batch_${System.currentTimeMillis()}.json")
+//            tempFile.writeText(json)
+//            ServerUploader.uploadJsonFile(this, tempFile)
+        } else {
+            Log.w(logtag, "Unknown path: ${event.path}")
+        }
     }
 
     override fun onDestroy() {

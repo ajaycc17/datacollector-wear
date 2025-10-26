@@ -55,9 +55,22 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.wear:wear:1.3.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("androidx.compose.material:material-icons-extended:1.7.0")
+    implementation("androidx.compose.material:material-icons-extended:1.7.8")
+   // implementation("androidx.health:health-services-client:1.0.0")
+    implementation("androidx.lifecycle:lifecycle-service:2.8.5")
+    implementation("androidx.health:health-services-client:1.1.0-alpha05")
+    implementation("com.google.guava:guava:31.1-android")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.0")
+    implementation("androidx.concurrent:concurrent-futures-ktx:1.3.0")
 
-
+    implementation("androidx.wear.compose:compose-material3:1.5.4")
+    implementation("androidx.wear.compose:compose-foundation:1.5.4")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.7.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
+    implementation("androidx.wear:wear-input:1.2.0")
+    implementation("androidx.compose.ui:ui-text-google-fonts:1.9.4") // Check for the latest version
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.foundation)
 
 
     androidTestImplementation(platform(libs.androidx.compose.bom))

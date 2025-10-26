@@ -4,7 +4,6 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
-import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import android.util.Log
@@ -17,17 +16,16 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 class HrReceiverService : Service(), MessageClient.OnMessageReceivedListener {
-
     companion object {
-        private const val CHANNEL_ID = "hr_receiver_channel"
-        private const val TAG = "HrReceiverService"
-        private const val PATH_HR = "/hr_batch"
+        private const val CHANNEL_ID = "hd_receiver_channel"
+        private const val TAG = "HDReceiverService"
+        private const val PATH_HR = "/hd_batch"
     }
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        startForeground(101, buildNotification("Listening for HR data..."))
+        startForeground(101, buildNotification("Listening for health data..."))
         Wearable.getMessageClient(this).addListener(this)
         Log.i(TAG, "Service created and listener registered")
     }
@@ -43,8 +41,12 @@ class HrReceiverService : Service(), MessageClient.OnMessageReceivedListener {
     override fun onMessageReceived(event: MessageEvent) {
         if (event.path == PATH_HR) {
             val json = String(event.data)
-            Log.i(TAG, "Received HR batch (${json.length} bytes)")
-            saveJson(json)
+            Log.i(TAG, "Received data batch (${json.length} bytes)")
+            // saveJson(json)
+            AppStats.incrementReceived()
+            val tempFile = File(cacheDir, "hd_batch_${System.currentTimeMillis()}.json")
+            tempFile.writeText(json)
+            ServerUploader.uploadJsonFile(this, tempFile)
         }
     }
 
@@ -61,15 +63,19 @@ class HrReceiverService : Service(), MessageClient.OnMessageReceivedListener {
     }
 
     private fun createNotificationChannel() {
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val ch = NotificationChannel(CHANNEL_ID, "HR Receiver", NotificationManager.IMPORTANCE_LOW)
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        val ch = NotificationChannel(
+            CHANNEL_ID,
+            "Health data receiver",
+            NotificationManager.IMPORTANCE_LOW
+        )
         nm.createNotificationChannel(ch)
     }
 
     private fun buildNotification(text: String): Notification {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_info_details)
-            .setContentTitle("HR Companion Running")
+            .setContentTitle("DataColl Running")
             .setContentText(text)
             .setOngoing(true)
             .build()
